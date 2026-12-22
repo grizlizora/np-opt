@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - name: Build static kissat-hybrid (libkissat.a)
+        run: |
+          cd vendor/kissat-hybrid
+          ./configure --compact -fPIC
+          make -C build -j libkissat.a kissat
+
+      - name: Build C++17 HGS-CVRP sparse bridge
+        run: |
+          cmake -S cpp_bridge -B build_hgs -DCMAKE_BUILD_TYPE=Release
+          cmake --build build_hgs -j
+
+      - name: Install Python dependencies & build np_opt_core
+        run: |
+          python -m venv .venv
+          source .venv/bin/activate
+          python -m pip install --upgrade pip
+          pip install "maturin>=1.7,<2.0" "numpy>=1.26" "z3-solver>=4.12" pytest ruff mypy
+          maturin develop --release
+
+      - name: Ruff lint & import order
+        run: .venv/bin/ruff check --no-cache src tests
+
+      - name: Mypy strict type check
+        run: .venv/bin/mypy --strict src
+
+      - name: Pytest suite
+        run: .venv/bin/pytest -q
+
+      - name: Cargo clippy (-D warnings)
+        run: |
+          cd rust_core
+          PYO3_PYTHON="${{ github.workspace }}/.venv/bin/python" cargo clippy --all-targets -- -D warnings

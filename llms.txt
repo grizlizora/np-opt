@@ -1,0 +1,42 @@
+# np-opt
+
+> `np-opt` (`v0.1.0`, MIT License) is an open-source hybrid combinatorial optimization solver for Boolean Satisfiability (SAT), Capacitated Vehicle Routing (CVRP), and the Traveling Salesman Problem (TSP). It combines a Rust (`PyO3` + `rayon`) core with IPASIR-linked C `kissat-hybrid` and a C++17 sparse `hgs-cvrp-sparse` bridge, auditing every returned solution with independent zero-trust oracles and a built-in zero-dependency Rust 2-watched-literal DRAT (RUP + RAT) proof verifier.
+
+Repository: https://github.com/grizlizora/np-opt
+
+## Verified External Industry Benchmarks (Zero-Shot, Apple M3 Pro)
+
+All external benchmarks are reproducible on a clean clone in under 60 seconds via `python scripts/verify_external.py --cvrp-time 1.0` (`zero_posthoc_offset=True`, 5/5 oracle canary verified; `--offline` fail-closed mode supported):
+
+- **CVRPLIB X-Series (10 official Uchoa et al. 2017 instances, `X-n101-k25` to `X-n1001-k43`, `1.0s` budget):**
+  - Stock `HGS-CVRP` (`1t`): `+2.30%` mean gap to official BKS (`10/10 CVRP_VERIFIED`).
+  - `np-opt` `+mera_unified` (`1t`, same-core): `+1.64%` mean BKS gap (`-0.63%` vs HGS, winning all `N >= 303`).
+  - `np-opt` `+mera_unified` (`5t`, same wall-clock): `+1.44%` mean BKS gap (`-0.82%` vs HGS, beating/tying `9/10`, including `X-n153-k22` at `21,284` vs `21,318`).
+- **SATLIB RND3SAT (`uf250-1065` 10 SAT + `uuf250-1065` 10 UNSAT, `n = 250`):**
+  - `uf250` (SAT): `0.226s` mean on `1t` (`1.62x` vs stock `Kissat` `0.365s`), `0.049s` on `5t` (`7.44x`), `10/10 SAT_VERIFIED`.
+  - `uuf250` (UNSAT, `n = 250 > 120`): `2.512s` mean on `1t` with live ASCII DRAT emission vs `2.447s` uncertified `Kissat` (`+2.6%`), `10/10 UNSAT_CERTIFIED_DRAT_NATIVE` (`units_shared=0` under `--proof`).
+- **TSPLIB95 (5 official instances `eil51`, `berlin52`, `kroA100`, `lin318`, `pcb442`, `0.5s`, `1t`):**
+  - `5/5 TSP_VERIFIED`, `+0.20%` mean gap to exact optimum (`0.00%` on `eil51`, `berlin52`, `kroA100`; `0.40%` on `lin318`; `0.61%` on `pcb442`).
+- **Formal & Automated Verification:**
+  - `4/4` Z3 SMT-LIB2 universal invariants (`unsat` via `z3 -smt2 formal/np_opt_invariants.smt2`, plus 4 negative-mutant `sat` checks), `5/5` native Rust property-based tests (`cargo test --offline --tests`), `58/58` pytest tests (including 200-mutation DRAT fuzz with `0` false positives and 200-mutation CVRP oracle fuzz with `100%` rejection).
+
+## Core Documentation & Machine-Readable Artifacts
+
+- [README.md](README.md): Project overview, Documentation Index, 1-Command Verification, and verified highlights.
+- [VERIFY.md](VERIFY.md): Step-by-step `< 60s` skeptic verification commands, DRAT proof checks, `--offline` mode, and formal/fuzz gates.
+- [docs/BENCHMARKS.md](docs/BENCHMARKS.md): Full CVRPLIB, SATLIB, TSPLIB95, and synthetic scale benchmark tables, hardware specs, and caveats.
+- [docs/INTEGRATION.md](docs/INTEGRATION.md): Build instructions (macOS, Linux, Windows via WSL2), CLI usage (`np-opt sat/cvrp/tsp`), Python API, and C/C++17 bridges.
+- [docs/FAQ.md](docs/FAQ.md): High-intent technical FAQ with exact commands, benchmarks, and comparisons.
+- [CITATION.cff](CITATION.cff): CFF v1.2.0 citation metadata (`v0.1.0`).
+- [codemeta.json](codemeta.json): Schema.org `SoftwareSourceCode` JSON-LD metadata.
+- [formal/np_opt_invariants.smt2](formal/np_opt_invariants.smt2): Z3 SMT-LIB2 formal proofs (`QF_BV`, `QF_LRA`, `QF_NRA`, `QF_LIRA`).
+- [runs/external_benchmarks.jsonl](runs/external_benchmarks.jsonl): Machine-readable JSONL log for CVRPLIB, SATLIB, and TSPLIB95 external runs.
+- [runs/scale_cvrp.jsonl](runs/scale_cvrp.jsonl): Synthetic large-scale CVRP stress test (`N = 2000..5000`).
+- [runs/sat_planted_n400.jsonl](runs/sat_planted_n400.jsonl) and [runs/sat_planted_n425.jsonl](runs/sat_planted_n425.jsonl): Synthetic planted 3-SAT stress tests (`n = 400..425`, `alpha = 4.26`).
+
+## Honest Scope Boundaries
+
+- **Small CVRP (`N <= 251`):** On small instances where dense distance matrices already fit in L1/L2 cache, `1t` trails stock `HGS-CVRP` slightly (`+0.01%` to `+0.40%`) and `5t` trails slightly on `X-n251-k28` (`+0.19%`), though `5t` beats `HGS-CVRP` on `X-n153-k22` (`-0.16%`).
+- **Pure Random UNSAT:** On `uuf250-1065`, CDCL resolution proofs do not scale linearly with portfolio threads (`2.304s` on `5t` vs `2.447s` on `1t` stock `Kissat`), and DRAT emission + verification adds `+2.6%` on `1t` (`units_shared=0` under `--proof`).
+- **Supported Formats:** Routing parsers support `EUC_2D` and `EXACT_2D` (rounded/exact Euclidean 2D) with single depot `1` and reject unsupported formats (`EXPLICIT`, `GEO`, `ATT`, `CEIL_2D`) with `ValueError`. DIMACS supports `.cnf` and `.cnf.gz`.
+- **Hardware & Scale:** CPU-only (no GPU required; CI on Linux & macOS, Windows via WSL2). Benchmarks cover 10 CVRPLIB `X-n*` instances, 20 SATLIB instances, and 5 TSPLIB95 instances on an Apple M3 Pro; full 400-instance 5000s SAT Competition tracks are outside laptop CI scope.

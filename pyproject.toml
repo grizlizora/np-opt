@@ -1,0 +1,46 @@
+# Build/lint helper (uses /tmp/np_opt_cargo_target so macOS DYLD_FALLBACK_LIBRARY_PATH
+# never breaks on ':' in the parent workspace directory name).
+[build-system]
+requires = ["maturin>=1.7,<2.0"]
+build-backend = "maturin"
+
+[project]
+name = "np-opt"
+version = "0.1.0"
+description = "Verified Hybrid Core for NP-Hard Optimization (SAT, TSP, CVRP)"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.12"
+dependencies = ["numpy>=1.26", "z3-solver>=4.12"]
+
+[project.scripts]
+np-opt = "np_opt.cli:main"
+
+[tool.maturin]
+manifest-path = "rust_core/Cargo.toml"
+python-source = "src"
+python-packages = ["np_opt", "np_opt_core"]
+module-name = "np_opt_core.np_opt_core"
+features = ["extension-module"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+mypy_path = "src"
+packages = ["np_opt"]
+
+[[tool.mypy.overrides]]
+module = ["z3", "z3.*", "np_opt_core", "np_opt_core.*"]
+ignore_missing_imports = true
+
+[tool.ruff]
+target-version = "py312"
+line-length = 105
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]

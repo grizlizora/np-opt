@@ -1,0 +1,39 @@
+cff-version: 1.2.0
+message: "If you use np-opt in academic work or benchmarks, please cite it using this metadata."
+title: "np-opt: Verified Hybrid Core for NP-Hard Optimization (SAT, CVRP, TSP)"
+version: "0.1.0"
+date-released: "2026-12-22"
+license: "MIT"
+type: software
+repository-code: "https://github.com/grizlizora/np-opt"
+abstract: "An MIT-licensed hybrid combinatorial optimization solver for SAT, CVRP, and TSP combining a Rust (PyO3 + Rayon) core, IPASIR-linked C kissat-hybrid with ASCII DRAT proof logging and a built-in zero-dependency Rust 2WL RUP+RAT proof verifier, and a C++17 sparse HGS-CVRP bridge under zero-trust oracle verification and Z3 SMT-LIB2 formal invariants."
+authors:
+  - alias: "grizlizora"
+    name: "grizlizora"
+keywords:
+  - sat-solver
+  - cvrp
+  - vehicle-routing-problem
+  - tsp
+  - combinatorial-optimization
+  - operations-research
+  - drat-proof-checker
+  - formal-verification
+  - rust
+  - kissat
+  - hgs-cvrp
+references:
+  - type: software
+    title: "Kissat SAT Solver"
+    authors:
+      - family-names: "Biere"
+        given-names: "Armin"
+    license: "MIT"
+    repository-code: "https://github.com/arminbiere/kissat"
+  - type: software
+    title: "HGS-CVRP: Hybrid Genetic Search for the Capacitated Vehicle Routing Problem"
+    authors:
+      - family-names: "Vidal"
+        given-names: "Thibaut"
+    license: "MIT"
+    repository-code: "https://github.com/vidalt/HGS-CVRP"

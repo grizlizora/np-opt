@@ -1,0 +1,23 @@
+[package]
+name = "np_opt_core"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+[lib]
+name = "np_opt_core"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+pyo3 = "0.24"
+numpy = "0.24"
+rayon = "1.10"
+
+[features]
+extension-module = ["pyo3/extension-module"]
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"

@@ -1,0 +1,37 @@
+# Virtual environments & Python caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Tool & type-checker caches
+.cache/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+
+# Packaging & build directories
+build/
+build_hgs/
+dist/
+*.egg-info/
+
+# Rust & vendored C/C++ build artifacts
+target/
+vendor/kissat-hybrid/build/
+vendor/kissat-hybrid/makefile
+vendor/kissat-hybrid/src/makefile
+vendor/hgs-cvrp-sparse/build/
+
+# Compiled binaries & object files
+*.a
+*.lib
+*.so
+*.dylib
+*.dll
+*.o
+*.obj
+
+# macOS Finder metadata
+.DS_Store
